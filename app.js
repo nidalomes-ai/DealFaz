@@ -97,26 +97,27 @@ function populatePlatformSelect(select) {
   ).join('');
 }
 
-function updatePlatformNote() {
+function updatePlatformNote({ preserveShipping = false } = {}) {
   const profile = platformById($(UI.platform).value);
   const source = profile.sourceUrl
     ? ` <a href="${esc(profile.sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">Originalseite prüfen →</a>`
     : '';
+  const shippingHint = preserveShipping ? ' Versand bleibt unverändert. Prüfe Gebühren und Versand für die neue Plattform.' : '';
   $('platformNote').innerHTML = `<strong>Keine automatische Kostenannahme:</strong> ${esc(profile.note)} ` +
-    `<span class="feeDisclaimer">Quellenstand ${esc(profile.checkedAt)}.${source}</span>`;
+    `<span class="feeDisclaimer">Quellenstand ${esc(profile.checkedAt)}.${source}</span>${shippingHint}`;
   const custom = profile.id === 'custom';
   $('customPlatformField').hidden = !custom;
   $('customPlatform').required = custom;
 }
 
-function applyPlatformProfile(id) {
+function applyPlatformProfile(id, { preserveShipping = false } = {}) {
   const available = platformsForCountry();
   const profile = available.find(platform => platform.id === id) || available[0] || platformById('custom');
   $(UI.platform).value = profile.id;
   $(UI.feePct).value = profile.feePercent === null ? '' : round(profile.feePercent * 100, 2);
   $(UI.feeFix).value = profile.feeFixed === null ? '' : profile.feeFixed;
-  $(UI.shipping).value = profile.shippingDefault === null ? '' : profile.shippingDefault;
-  updatePlatformNote();
+  if (!preserveShipping) $(UI.shipping).value = profile.shippingDefault === null ? '' : profile.shippingDefault;
+  updatePlatformNote({ preserveShipping });
 }
 
 function applyCountry(nextCountry, preferredPlatform) {
@@ -808,7 +809,7 @@ $('forecastList').addEventListener('click', event => {
   if (button.dataset.forecastAction === 'remove') window.removeForecast(index);
 });
 $('platform').addEventListener('change', () => {
-  applyPlatformProfile($('platform').value);
+  applyPlatformProfile($('platform').value, { preserveShipping: true });
   calculate();
 });
 $('country').addEventListener('change', () => {
